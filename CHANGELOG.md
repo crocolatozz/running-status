@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.1
+- Removed the automatic RUNNING seeder so a new device on a poor connection can no longer overwrite the real equipment statuses. With an empty local cache and Firestore unreachable, `getDocs` resolves to an empty snapshot, which the seeder treated as an empty database and queued `RUNNING` writes for all 56 units.
+- Synced `v1.4.1` across `APP_VERSION`, `package.json`, `README.md`, `CHANGELOG.md`, and modal changelog.
+
 ## v1.4.0
 - Added interactive header version pill (`v1.4.0`) immediately to the right of `Running Status` (`text-lg sm:text-2xl`) with neutral dark state and high-contrast amber update-ready indicator, keeping the top row cleanly aligned on narrow mobile viewports.
 - Added a dark Changelog & Updates modal (`z-50`) featuring an accordion release history (`v1.4.0` expanded by default, prior releases collapsed) and a manual `Check Update` button with offline and up-to-date toast feedback.

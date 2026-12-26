@@ -6,8 +6,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   {
-    version: '1.4.0',
+    version: '1.4.1',
     tag: 'Latest',
+    changes: [
+      'Removed the automatic RUNNING seeder so a new device on a poor connection can no longer overwrite the real equipment statuses.',
+    ],
+  },
+  {
+    version: '1.4.0',
+    tag: 'Minor',
     changes: [
       'Added interactive header version pill (v1.4.0) next to Running Status with neutral and update-ready accent states.',
       'Added dark Changelog & Updates modal (z-50) with manual Check Update button and accordion version history (v1.4.0 expanded by default, prior versions collapsed).',

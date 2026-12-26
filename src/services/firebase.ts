@@ -2,14 +2,12 @@ import {initializeApp, getApps, type FirebaseApp} from 'firebase/app';
 import {
   collection,
   doc,
-  getDocs,
   getFirestore,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
   setDoc,
-  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import {UREA_1B_EQUIPMENT_TAGS} from '../data/urea1bEquipments';
@@ -40,7 +38,6 @@ type EquipmentSubscriber = (
 const localSubscribers = new Set<EquipmentSubscriber>();
 let cachedFirestore: Firestore | null = null;
 let storageListenerAttached = false;
-let seedPromise: Promise<void> | null = null;
 
 export interface FormattedFirebaseError {
   code: string;
@@ -192,49 +189,6 @@ function attachLocalStorageSync(): void {
   });
 }
 
-async function ensureFirestoreSeeded(db: Firestore): Promise<void> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return;
-  }
-
-  if (seedPromise) {
-    return seedPromise;
-  }
-
-  seedPromise = (async () => {
-    const colRef = collection(db, EQUIPMENTS_COLLECTION);
-    const snapshot = await getDocs(colRef);
-    const existingIds = new Set(snapshot.docs.map((docSnap) => docSnap.id));
-    const missingTags = UREA_1B_EQUIPMENT_TAGS.filter((tag) => !existingIds.has(tag));
-
-    if (missingTags.length === 0) {
-      return;
-    }
-
-    const batch = writeBatch(db);
-    const now = Date.now();
-    for (const tag of missingTags) {
-      const docRef = doc(db, EQUIPMENTS_COLLECTION, tag);
-      batch.set(
-        docRef,
-        {
-          tag,
-          status: 'RUNNING',
-          updatedAt: now,
-        },
-        {merge: true},
-      );
-    }
-    await batch.commit();
-  })();
-
-  try {
-    await seedPromise;
-  } finally {
-    seedPromise = null;
-  }
-}
-
 export function subscribeEquipments(
   onData: EquipmentSubscriber,
   onError?: (error: FormattedFirebaseError) => void,
@@ -292,19 +246,6 @@ export function subscribeEquipments(
         onError?.(formatFirebaseError(err));
       },
     );
-
-    // Non-blocking background seeder for missing documents; silence transient offline errors
-    void ensureFirestoreSeeded(db).catch((err) => {
-      if (!active) return;
-      const formatted = formatFirebaseError(err);
-      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
-      if (isOffline && formatted.code === 'unavailable') {
-        return;
-      }
-      if (!isOffline) {
-        onError?.(formatted);
-      }
-    });
   } catch (err) {
     onError?.(formatFirebaseError(err));
   }
